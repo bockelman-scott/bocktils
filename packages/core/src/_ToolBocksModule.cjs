@@ -1154,7 +1154,7 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
      *
      * @returns {number}
      */
-    const $ln = ( pVal, pStrict = false ) => !pStrict ? parseInt( pVal?.length || pVal?.size || 0 ) : (isArray( pVal ) || isSet( pVal ) || isStr( pVal ) || isMap( pVal ) || isFunc( pVal )) ? parseInt( pVal?.length || pVal?.size || 0 ) : isNonNullObj( pVal ) ? Object.keys( pVal ?? {} ).length : -1;
+    const $ln = ( pVal, pStrict = false ) => !pStrict ? parseInt( pVal?.length ?? pVal?.size ?? 0 ) : (isArray( pVal ) || isSet( pVal ) || isStr( pVal ) || isMap( pVal ) || isFunc( pVal )) ? parseInt( pVal?.length ?? pVal?.size ?? 0 ) : isNonNullObj( pVal ) ? Object.keys( pVal ?? {} ).length : -1;
 
     /**
      * Converts the input into a string representation.
