@@ -4746,13 +4746,15 @@ const { _ud = "undefined", $scope = moduleUtils.$scope } = constants;
 
                 params = [...(new Set( params ))];
 
-                qs = params.join( "&" );
+                qs = params.map( e => asString( e, true ).replaceAll( / /g, "%20" ) ).join( "&" );
+
+                qs = qs.replace( /%20$/, _mt );
             }
 
-            url = path + (!isBlank( qs ) ? ("?" + qs) : _mt);
+            url = path + ((!isBlank( qs ) ? ("?" + qs) : _mt).replaceAll( / /g, "%20" ));
         }
 
-        return asString( url, true );
+        return asString( url, true ).replaceAll( / /g, "%20" );
     }
 
     /**
@@ -4820,6 +4822,8 @@ const { _ud = "undefined", $scope = moduleUtils.$scope } = constants;
             let allowRepeatedParams = options.allowRepeatedParams || pAllowRepeatedParams;
             url = _fixQueryString( url, allowRepeatedParams );
         }
+
+        url = asString( url, true ).replaceAll( / /g, "%20" );
 
         return asString( url, true );
     };
