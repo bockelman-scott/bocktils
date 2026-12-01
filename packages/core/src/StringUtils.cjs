@@ -4105,7 +4105,7 @@ const { _ud = "undefined", $scope = moduleUtils.$scope } = constants;
     };
 
     const _toCamel = e => e.includes( _dot ) ? e.split( _dot ).map( _toCamel ).join( _dot ) : e.includes( _underscore ) ? e.replace( /^_+/, _mt ).split( /_/ ).map( ( s, i ) => (0 === i ? _lcase( s.slice( 0, 1 ) ) : _ucase( s.slice( 0, 1 ) )) + s.slice( 1 ) ).join( _mt ) : _lcase( e.slice( 0, 1 ) ) + e.slice( 1 );
-    const _toPascal = e => e.includes( _dot ) ? e.split( _dot ).map( _toPascal ).join( _dot ) : e.includes( _underscore ) ? e.split( /_/ ).map( s => _ucase( s.slice( 0, 1 ) ) + s.slice( 1 ) ).join( _mt ) : _ucase( e.slice( 0, 1 ) ) + e.slice( 1 );
+    const _toPascal = e => e.includes( _dot ) ? e.split( _dot ).map( _toPascal ).join( _dot ) : e.includes( _underscore ) ? e.split( /_/ ).map( s => _ucase( s.slice( 0, 1 ) ) + _toCamel( s.slice( 1 ) ) ).join( _mt ) : _ucase( e.slice( 0, 1 ) ) + _toCamel( e.slice( 1 ) );
     const _toSnake = e => e.includes( _dot ) ? e.split( _dot ).map( _toSnake ).join( _dot ) : e.replaceAll( /([A-Z])/g, ( match ) => ("_" + _lcase( match )) ).replace( /^_/, _mt ).replaceAll( /_+/g, _underscore );
     const _toSnakeStrict = e => _lcase( _toSnake( e ) );
 
