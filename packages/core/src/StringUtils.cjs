@@ -4740,6 +4740,8 @@ const { _ud = "undefined", $scope = moduleUtils.$scope } = constants;
 
             let qs = asString( $ln( parts ) > 1 ? parts[1] : rightOfLast( url, "?" ), true );
 
+            qs = qs.replaceAll( /#/g, "%23" ).replaceAll( /\//g, "%2F" );
+
             if ( qs.includes( "&" ) )
             {
                 let params = _toArr( qs.split( "&" ) );
