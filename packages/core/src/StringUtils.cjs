@@ -3269,7 +3269,7 @@ const { _ud = "undefined", $scope = moduleUtils.$scope } = constants;
                 return false;
             }
 
-            if ( !(startsWithAny( pStr, /^\.{1,2}/, /^[A-Z0-9]/i )) || pStr.startsWith( `...` ) )
+            if ( !(startsWithAny( pStr, /^\.{1,2}\//, /^[A-Z0-9\/\\]/i )) || pStr.startsWith( `...` ) )
             {
                 return false;
             }
