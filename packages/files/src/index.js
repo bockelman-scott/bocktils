@@ -3236,7 +3236,7 @@ const { _ud = "undefined", $scope, konsole = console } = constants;
         get size()
         {
             const me = this;
-            return asInt( this.#size ) > 0 ? this.#size : attempt( statSync( (me || this).filepath || this.filepath ) ).size;
+            return asInt( this.#size ) > 0 ? this.#size : attempt( ()=> statSync( (me || this).filepath || this.filepath ) )?.size;
         }
 
         async getCreatedDate()
