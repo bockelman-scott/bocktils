@@ -850,7 +850,7 @@
         {
             const obj = asObject( pObject ?? {} ) ?? {};
 
-            if ( this === obj )
+            if ( null === obj || this === obj )
             {
                 return obj;
             }
@@ -861,11 +861,11 @@
                 {
                     for( const [key, value] of this.attributes )
                     {
-                        if ( !(isBlank( key ) || isNull( value )) )
+                        if ( !(isBlank( key ) || isNull( value ) || isFunction( value )) )
                         {
-                            const val = isNonNullObject( value ) ? isFunction( value.toLiteral ) ? value.toLiteral( false ) : toObjectLiteral( value ) : value;
+                            const val = attempt( () => isNonNullObject( value ) ? isFunction( value.toLiteral ) ? value.toLiteral( false ) : attempt( () => toObjectLiteral( value ) ) : value ) ?? value;
 
-                            if ( !isNull( val ) )
+                            if ( !(isNull( val ) || isFunction( val )) )
                             {
                                 if ( isFunction( obj.setAttribute ) )
                                 {

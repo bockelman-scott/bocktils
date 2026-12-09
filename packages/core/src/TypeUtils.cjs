@@ -610,7 +610,7 @@ const { _ud = "undefined", $scope = moduleUtils.$scope } = constants;
 
         let value = isPrimitive( pValue ) ? pValue : (isPrimitiveWrapper( pValue ) ? pValue?.valueOf() : isDate( pValue ) ? pValue.getTime() : pValue);
 
-        value = isPrimitive( value ) ? value : attempt( () => isFunction( value?.toString ) ? value.toString() : functionToString.call( value, value ) );
+        value = isPrimitive( value ) ? value : attempt( () => isFunction( value?.toString ) ? value.toString() : (isFunction( value ) ? functionToString.call( value, value ) : String( value )) );
 
         return value;
     };
@@ -4884,7 +4884,7 @@ const { _ud = "undefined", $scope = moduleUtils.$scope } = constants;
             return arr;
         }
 
-        arr = [...(arr || [])].map( ( e, i ) => toObjectLiteral( e, options, visited, [...stack, String( i )], depth + 1 ) ) || [];
+        arr = [...(arr || [])].map( ( e, i ) => attempt( () => toObjectLiteral( e, options, visited, [...stack, String( i )], depth + 1 ) ) ) || [];
 
         return arr;
     }
@@ -4948,7 +4948,14 @@ const { _ud = "undefined", $scope = moduleUtils.$scope } = constants;
     {
         if ( isNull( pObject ) || !isObject( pObject ) || isPrimitiveWrapper( pObject ) || isObjectLiteral( pObject ) )
         {
-            return (isPrimitiveWrapper( pObject ) ? isFunction( pObject?.valueOf ) ? pObject.valueOf() : (asString( pObject ) ?? pObject) : pObject) ?? pObject;
+            return (isPrimitiveWrapper( pObject ) ? isFunction( pObject?.valueOf ) ? pObject.valueOf() : (_toString( pObject ) ?? pObject) : pObject) ?? pObject;
+        }
+
+        const o = dereference( pObject );
+
+        if ( isNull( o ) || !isObject( o ) || isPrimitiveWrapper( o ) || isObjectLiteral( o ) )
+        {
+            return (isPrimitiveWrapper( o ) ? isFunction( o?.valueOf ) ? o.valueOf() : (_toString( o ) ?? o) : o) ?? o;
         }
 
         const
@@ -4960,20 +4967,19 @@ const { _ud = "undefined", $scope = moduleUtils.$scope } = constants;
                 depth
             } = resolveObjectLiteralArguments( pOptions, pVisited, pStack, pDepth );
 
-
         const preserveTypes = !!options?.preserveTypes;
 
         // noinspection JSCheckFunctionSignatures
-        if ( preserveTypes && instanceOfAny( pObject, Date, RegExp, Symbol, Map, Set, Promise, ArrayBuffer, SharedArrayBuffer, DataView, WeakMap, WeakRef, WeakSet ) )
+        if ( preserveTypes && instanceOfAny( o, Date, RegExp, Symbol, Map, Set, Promise, ArrayBuffer, SharedArrayBuffer, DataView, WeakMap, WeakRef, WeakSet ) )
         {
-            return pObject;
+            return o;
         }
 
         const exceedsMaxDepth = !isNanOrInfinite( maxDepth ) && !isNanOrInfinite( depth ) && depth > maxDepth;
 
         if ( exceedsMaxDepth || detectCycles( stack, 5, 3 ) )
         {
-            return (isArray( pObject ) ? [...(pObject || [])] : isFunction( pObject.entries ) ? [...(pObject.entries() || [])] : { ...(resolveObject( pObject || {} )) });
+            return (isArray( o ) ? [...(o || [])] : isFunction( o.entries ) ? [...(o.entries() || [])] : { ...(resolveObject( o || {} )) });
         }
 
         const keyTransformer = isFunction( options?.keyTransformer ) ? options.keyTransformer : ( pKey ) => pKey;
@@ -4981,16 +4987,16 @@ const { _ud = "undefined", $scope = moduleUtils.$scope } = constants;
 
         const transientProperties = resolveTransientProperties( options );
 
-        if ( isArray( pObject ) )
+        if ( isArray( o ) )
         {
-            return _handleArray( pObject, options, visited, stack, depth );
+            return attempt( () => _handleArray( o, options, visited, stack, depth ) );
         }
 
-        if ( isMap( pObject ) || isFunction( pObject.entries ) )
+        if ( isMap( o ) || isFunction( o.entries ) )
         {
             let obj = {};
 
-            const entries = pObject.entries() ?? objectEntries( pObject ?? {} );
+            const entries = o.entries() ?? objectEntries( o ?? {} );
 
             for( let entry of entries )
             {
@@ -5016,9 +5022,9 @@ const { _ud = "undefined", $scope = moduleUtils.$scope } = constants;
                 }
             }
 
-            visited.add( pObject );
+            visited.add( o );
 
-            visited.resolve( pObject, obj );
+            visited.resolve( o, obj );
 
             visited.resolveForNodePath( obj, ...stack );
 
@@ -5137,7 +5143,7 @@ const { _ud = "undefined", $scope = moduleUtils.$scope } = constants;
             }
             else
             {
-                let newValue = toObjectLiteral( value, options, visited, [...stack, key], (depth + 1) ) || value;
+                let newValue = attempt( () => toObjectLiteral( value, options, visited, [...stack, key], (depth + 1) ) ) || value;
 
                 updateObject( key, newValue, options );
             }

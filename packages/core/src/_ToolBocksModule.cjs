@@ -1908,8 +1908,15 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
 
     const nameFromSource = ( pFunction ) =>
     {
+        if ( isNull( pFunction ) || !isFunc( pFunction ) )
+        {
+            return _mt;
+        }
+
         let s = _asStr( functionToString.call( pFunction, pFunction ) ).trim();
+
         s = s.replace( /function\s+/, _mt_str ).trim().replace( /\s*\(.*\).*/, _mt_str ).trim();
+
         return s.replace( /function\s+/, _mt_str ).trim().replace( /\s*\(.*\).*/, _mt_str ).trim();
     };
 
