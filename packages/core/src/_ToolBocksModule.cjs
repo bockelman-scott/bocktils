@@ -511,7 +511,7 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
     /**
      * A constant array of the property names of properties that should not be serialized or persisted
      */
-    const TRANSIENT_PROPERTIES = freeze( ["constructor", "prototype", "isPrototypeOf", "__proto__", "hasOwnProperty", "propertyIsEnumerable", "toJson", "toObject", "toString", "toLocaleString", "valueOf", "global", "this", "toString", "class", "lastAccessed"] );
+    const TRANSIENT_PROPERTIES = freeze( ["constructor", "prototype", "isPrototypeOf", "__proto__", "hasOwnProperty", "propertyIsEnumerable", "toJson", "toObject", "toString", "toLocaleString", "valueOf", "global", "this", "class", "lastAccessed", "toLiteral", "equals", "compareTo"] );
 
     /**
      * A constant string representing the default error message.<br>
@@ -1558,7 +1558,7 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
                 {
                     id: this.id,
                     name: this.name,
-                    options: { ...(this.options) },
+                    options: { ...(this.#options ?? {}) },
                     type: this.type,
                     handleEvent: this.handleEvent
                 };
@@ -2564,7 +2564,7 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
             obj.addSource = this.addSource.bind( obj );
             obj.addPrefix = this.addPrefix.bind( obj );
 
-            obj.levels = [...(asArray( this.levels ))];
+            obj.levels = [...(this.levels)];
 
             obj.isEnabledForLevel = this.isEnabledForLevel.bind( obj );
             obj.enabledFor = this.enabledFor.bind( obj );
