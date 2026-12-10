@@ -128,10 +128,10 @@ let DEBUG_MODE = false;
 // defines a variable for typeof undefined
 const _ud = "undefined";
 
-// define variables for stdout and stderr (in a node.js runtime)
+// define variables for stdout and stderr (in a Node.js runtime)
 const _bock_std_out = ((_ud !== typeof process) ? ((_ud !== typeof process.stdout) ? process.stdout : { write: () => null }) : { write: () => null });
 
-// define variables for stdout and stderr (in a node.js runtime)
+// define variables for stdout and stderr (in a Node.js runtime)
 const _bock_std_err = ((_ud !== typeof process) ? ((_ud !== typeof process.stderr) ? process.stderr : _bock_std_out) : _bock_std_out);
 
 /**
@@ -392,7 +392,7 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
         };
 
     /**
-     * Alias for Object.freeze
+     * Alias for 'Object.freeze'
      */
     const freeze = Object.freeze;
 
@@ -862,9 +862,9 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
      * this function returns true because String is the "boxed" version of a string.
      *
      * This is one of the 'uglier' parts of JavaScript, owing its lineage to Java.
-     * Arguably, there legitimate use cases
-     * for distinguishing between primitives and object wrapping those primitives,
-     * but these are rare enough that the languages should have left the wrapping or boxing of primitives up the the developers
+     * Arguably, there are legitimate use cases
+     * for distinguishing between primitives and objects wrapping those primitives,
+     * but these are rare enough that the languages should have left the wrapping or boxing of primitives up to the developers
      * (IMHO)
      *
      * @param {*} pObj the value to evaluate
@@ -1205,7 +1205,7 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
 
     /**
      * Returns the integer value of the specified argument, if possible.
-     * Returns 0 if the argument cannot be parsed as a number or results in NaN or Infinity (or -Infinity)
+     * Returns 0 if the argument cannot be parsed as a number or the number is NaN or Infinity (or -Infinity)
      *
      * @param pVal
      * @returns {number|*}
@@ -1226,7 +1226,7 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
 
     /**
      * Returns the float (or double) decimal value of the specified argument, if possible.
-     * Returns 0.0 if the argument cannot be parsed as a number or results in NaN or Infinity (or -Infinity)
+     * Returns 0.0 if the argument cannot be parsed as a number or the number is NaN or Infinity (or -Infinity)
      *
      * @param pVal
      * @returns {number|*}
@@ -1315,7 +1315,7 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
     };
 
     /**
-     * Returns the last element, last character, or last property (ording not garanteed)
+     * Returns the last element, last character, or last property (ordering not guaranteed)
      * of the specific array, Set, Map, string, or object
      * @param pArr
      */
@@ -1353,7 +1353,7 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
      * Returns true if the specified value is a non-null object
      * and every property of the object is either a primitive, null, or an empty object or empty array
      *
-     * @param {*} pVal the value to evaulate
+     * @param {*} pVal the value to evaluate
      *
      * @returns {boolean} if the specified value is a non-null object
      *                    and none of its properties are populated objects or arrays
@@ -1445,7 +1445,18 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
          * @protected
          * @returns {number} The next unique identifier.
          */
-        static nextId = () => StatefulListener.NEXT_ID++;
+        static nextId = () =>
+        {
+            const id = StatefulListener.NEXT_ID++;
+
+            if ( id > 9_999 )
+            {
+                StatefulListener.NEXT_ID = 1;
+                return StatefulListener.NEXT_ID++;
+            }
+
+            return id;
+        };
 
         constructor( pName, pOptions )
         {
@@ -1454,11 +1465,6 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
             this.#options = Object.assign( {}, pOptions ?? {} );
 
             this.#id = _asInt( this.#options?.id ) || StatefulListener.nextId();
-
-            if ( this.#id >= 999_999_999 )
-            {
-                StatefulListener.NEXT_ID = 1;
-            }
 
             this.#name = (isStr( pName ) ? String( pName ).trim() : this.#options?.name) ||
                          ("StatefulListener_" + String( this.#id ));
@@ -1544,6 +1550,29 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
         get type()
         {
             return this.constructor?.name;
+        }
+
+        toLiteral()
+        {
+            const obj =
+                {
+                    id: this.id,
+                    name: this.name,
+                    options: { ...(this.options) },
+                    type: this.type,
+                    handleEvent: this.handleEvent
+                };
+
+            try
+            {
+                obj.handleEvent = this.handleEvent.bind( obj );
+            }
+            catch( ex )
+            {
+                //ignored
+            }
+
+            return obj;
         }
 
         /**
@@ -1667,6 +1696,25 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
         error( ...pData ) {};
 
         trace( ...pData ) {};
+
+        toLiteral()
+        {
+            const obj = { ...(super.toLiteral() ?? {}) };
+
+            obj.log = this.log.bind( obj );
+            obj.info = this.info.bind( obj );
+            obj.warn = this.warn.bind( obj );
+            obj.debug = this.debug.bind( obj );
+            obj.error = this.error.bind( obj );
+            obj.trace = this.trace.bind( obj );
+
+            if ( obj.handleEvent )
+            {
+                obj.handleEvent = super.handleEvent.bind( obj );
+            }
+
+            return lock( obj );
+        }
     }
 
     /**
@@ -1785,7 +1833,7 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
     }
 
     /**
-     * Returns the number of millisecnds between the since value and the until value
+     * Returns the number of milliseconds between the since value and the until value
      * @param pSince
      * @param pUntil
      */
@@ -1795,7 +1843,7 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
     }
 
     /**
-     * Returns a human-readable value representing the number of millseconds specified.
+     * Returns a human-readable value representing the number of milliseconds specified.
      * The format is hh:mm.ss
      * @param pElapsedMilliseconds
      */
@@ -2074,8 +2122,8 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
      * This prevents allowing the runtime to attempt to stringify
      * objects that might have circular references, which can crash some runtimes.
      *
-     * NOTE: This became necessary after upgrading to node.js 24+
-     * The undici implementation in later versions of node.js
+     * NOTE: This became necessary after upgrading to Node.js 24+
+     * The undici implementation in later versions of Node.js
      * blows up on some object graphs,
      * especially Errors with potentially cyclic references,
      * or an overridden 'cause' property
@@ -2264,6 +2312,34 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
         trace( ...pData )
         {
             return this.#_log( LOG_LEVELS.TRACE, ...pData );
+        }
+
+        toLiteral()
+        {
+            const obj = { ...(super.toLiteral() ?? {}) };
+
+            obj["#_log"] = this.#_log.bind( obj );
+
+            obj.log = this.log.bind( obj );
+            obj.info = this.info.bind( obj );
+            obj.warn = this.warn.bind( obj );
+            obj.debug = this.debug.bind( obj );
+            obj.error = this.error.bind( obj );
+            obj.trace = this.trace.bind( obj );
+
+            if ( obj.handleEvent )
+            {
+                obj.handleEvent = super.handleEvent.bind( obj );
+            }
+
+            obj.logger = this.logger;
+            obj.logEmptyMessages = this.logEmptyMessages;
+            obj.addFormatting = this.addFormatting;
+            obj.addFormattingToEmptyMessages = this.addFormattingToEmptyMessages;
+            obj.addSource = this.addSource.bind( obj );
+            obj.addPrefix = this.addPrefix.bind( obj );
+
+            return lock( obj );
         }
     }
 
@@ -2466,6 +2542,97 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
         get errorEnabled()
         {
             return this.isErrorEnabled();
+        }
+
+        toLiteral()
+        {
+            const o = (super.toLiteral() ?? {});
+            const obj = { ...(o ?? super.toLiteral() ?? {}) };
+
+            obj.log = super.log.bind( obj );
+            obj.info = super.info.bind( obj );
+            obj.warn = super.warn.bind( obj );
+            obj.debug = super.debug.bind( obj );
+            obj.error = super.error.bind( obj );
+            obj.trace = super.trace.bind( obj );
+
+            if ( obj.handleEvent )
+            {
+                obj.handleEvent = super.handleEvent.bind( obj );
+            }
+
+            obj.addSource = this.addSource.bind( obj );
+            obj.addPrefix = this.addPrefix.bind( obj );
+
+            obj.levels = [...(asArray( this.levels ))];
+
+            obj.isEnabledForLevel = this.isEnabledForLevel.bind( obj );
+            obj.enabledFor = this.enabledFor.bind( obj );
+
+            obj.isDebugEnabled = this.isDebugEnabled.bind( obj );
+            obj.debugEnabled = obj.isDebugEnabled;
+
+            obj.isTraceEnabled = this.isTraceEnabled.bind( obj );
+            obj.traceEnabled = obj.isTraceEnabled;
+
+            obj.isInfoEnabled = this.isInfoEnabled.bind( obj );
+            obj.infoEnabled = obj.isInfoEnabled;
+
+            obj.isWarnEnabled = this.isWarnEnabled.bind( obj );
+            obj.warnEnabled = obj.isWarnEnabled;
+
+            obj.isErrorEnabled = this.isErrorEnabled.bind( obj );
+            obj.errorEnabled = obj.isErrorEnabled;
+
+            obj.log = function( ...pData )
+            {
+                if ( (obj ?? this).isEnabledForLevel( LOG_LEVELS.LOG ) )
+                {
+                    o.log( ...pData );
+                }
+            }.bind( obj );
+
+            obj.info = function( ...pData )
+            {
+                if ( (obj ?? this).isEnabledForLevel( LOG_LEVELS.INFO ) )
+                {
+                    o.info( ...pData );
+                }
+            }.bind( obj );
+
+            obj.warn = function( ...pData )
+            {
+                if ( (obj ?? this).isEnabledForLevel( LOG_LEVELS.WARN ) )
+                {
+                    o.warn( ...pData );
+                }
+            }.bind( obj );
+
+            obj.debug = function( ...pData )
+            {
+                if ( (obj ?? this).isEnabledForLevel( LOG_LEVELS.DEBUG ) )
+                {
+                    o.debug( ...pData );
+                }
+            }.bind( obj );
+
+            obj.error = function( ...pData )
+            {
+                if ( (obj ?? this).isEnabledForLevel( LOG_LEVELS.ERROR ) )
+                {
+                    o.error( ...pData );
+                }
+            }.bind( obj );
+
+            obj.trace = function( ...pData )
+            {
+                if ( (obj ?? this).isEnabledForLevel( LOG_LEVELS.TRACE ) )
+                {
+                    o.trace( ...pData );
+                }
+            }.bind( obj );
+
+            return lock( obj );
         }
     }
 
@@ -3292,7 +3459,7 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
      *
      * @param {function} pFunction a function to execute up to n times until it succeeds
      *
-     * @param {number} [pMaxRetries=3] the maximum number of times to execute the function until it either suceeds or throws an error
+     * @param {number} [pMaxRetries=3] the maximum number of times to execute the function until it either succeeds or throws an error
      *
      * @param {...*} [pArgs] zero or more arguments to bind to the function
      *
@@ -5825,7 +5992,7 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
      *
      * @param {string} pName - The name of the execution mode to define.
      * @param {boolean} [pTraceEnabled=false] Whether to emit more verbose information during application execution.
-     * @returns {ExecutionMode} The newly defined Execution MOde if it did not already exist.
+     * @returns {ExecutionMode} The newly defined Execution Mode if it did not already exist.
      * @throws {Error} Throws an error if the name is not valid or collides with an existing mode.
      */
     ExecutionMode.defineMode = function( pName, pTraceEnabled = false )
@@ -7060,7 +7227,7 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
 
         /**
          * @constructor
-         * @param {string|Error} pStack A stack trace provide by the Error.stack property if it exists
+         * @param {string|Error} pStack A stack trace provided by the Error's 'stack' property if it exists
          * @param {Error} pError The Error whose stack trace is being captured
          */
         constructor( pStack, pError )
@@ -8563,8 +8730,7 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
 
         /**
          * Defines an instance-specific logger<br>
-         * (if the specified argument defines the 6 required methods,<br>
-         * log, info, warn, error, debug, and trace).
+         *  -- if the specified argument defines the 6 required methods,<br>log, info, warn, error, debug, and trace.
          * <br>
          * @param {ILogger|console} pLogger An object defining the 6 required methods, log, info, warn, error, debug, and trace
          */
@@ -8711,7 +8877,7 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
         /**
          * Conditionally writes the specified data element(s) to this module's logger or a global logger,
          * if logging is enabled for this module or global logging is enabled
-         * @param {...*} pMsg one or more items to be converted to strings and written to a log-specific destimation
+         * @param {...*} pMsg one or more items to be converted to strings and written to a log-specific destination
          */
         logMessage( ...pMsg )
         {
@@ -8729,7 +8895,7 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
          * If the specified logger supports filtering or formatting by level,
          * applies that filtering or formatting as defined for warnings
          *
-         * @param {...*} pMsg one or more items to be converted to strings and written to a log-specific destimation
+         * @param {...*} pMsg one or more items to be converted to strings and written to a log-specific destination
          */
         logWarning( ...pMsg )
         {
@@ -8747,7 +8913,7 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
          * If the specified logger supports filtering or formatting by level,
          * applies that filtering or formatting as defined for errors
          *
-         * @param {...*} pMsg one or more items to be converted to strings and written to a log-specific destimation
+         * @param {...*} pMsg one or more items to be converted to strings and written to a log-specific destination
          */
         logError( ...pMsg )
         {
@@ -9270,7 +9436,6 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
         let mod = (isNonNullObj( pObject ) || isClass( pObject ) ? pObject : {}) || {};
 
         const cacheKey = isStr( pCacheKey ) && _mt_str !== _asStr( pCacheKey ).trim() ? _asStr( pCacheKey ).trim() : mod?.moduleName || Date.now(); /*ObjectRegistry.DEFAULT_INSTANCE.register( mod )*/
-        ;
 
         if ( isNonNullObj( mod ) && (mod instanceof ToolBocksModule) )
         {
@@ -9877,7 +10042,7 @@ const CMD_LINE_ARGS = [...(_ud !== typeof process ? process?.argv || [] : (_ud !
     /**
      * This function ensures that property paths do not start or end with a dot or contain spaces.
      * @param e the path component
-     * @returns {string} a valid property key or key.path
+     * @returns {string} a valid property key or 'key path'
      * @private
      */
     const _cleanPath = (( e ) => _trim( String( e ) ).replace( /^\./, _mt ).replace( /\.$/, _mt ));
