@@ -513,8 +513,8 @@ const { _ud = "undefined", konsole = console, $scope } = constants;
      *                                                           in which the following variables will be defined
      *                                                           and passed in the following order:<br>
      *                                                           errorName - the type or name of the error, if there is an error associated with the LogRecord<br>
-     *                                                           errorMessage - the error.message, if there is an error associated with the LogRecord<br>
-     *                                                           stackTrace - the error.stack, if there is an error associated with the LogRecord<br>
+     *                                                           errorMessage - the error message, if there is an error associated with the LogRecord<br>
+     *                                                           stackTrace - the error stack, if there is an error associated with the LogRecord<br>
      *
      *
      * @property {boolean} [includeStackTrace=true] When the LogRecord includes an error,
@@ -1869,6 +1869,64 @@ const { _ud = "undefined", konsole = console, $scope } = constants;
             const source = resolveLogSourceName( pComponent ) || asString( pComponent, true );
             const options = { ...(asObject( this.options ?? DEFAULT_SIMPLE_LOGGER_OPTIONS )), source };
             return new SimpleLogger( this.logger, (options ?? { source }) );
+        }
+
+        toLiteral()
+        {
+            const o = (super.toLiteral() ?? {});
+            const obj = { ...(o ?? super.toLiteral() ?? {}) };
+
+            obj.log = this.log.bind( obj );
+            obj.info = this.info.bind( obj );
+            obj.warn = this.warn.bind( obj );
+            obj.debug = this.debug.bind( obj );
+            obj.error = this.error.bind( obj );
+            obj.trace = this.trace.bind( obj );
+
+            obj.origin = this.origin;
+            obj.source = this.source;
+            obj.emitEvents = this.emitEvents;
+
+            obj.addSource = this.addSource.bind( obj );
+
+            obj.log = function( ...pData )
+            {
+                attemptSilent( () => o.log( ...pData ) );
+                (obj ?? this).emitEvents && dispatch.call( (obj ?? this), LOG, ...pData );
+            };
+
+            obj.info = function( ...pData )
+            {
+                attemptSilent( () => o.info( ...pData ) );
+                (obj ?? this).emitEvents && dispatch.call( (obj ?? this), INFO, ...pData );
+            };
+
+            obj.warn = function( ...pData )
+            {
+                attemptSilent( () => o.warn( ...pData ) );
+                (obj ?? this).emitEvents && dispatch.call( (obj ?? this), WARN, ...pData );
+            };
+
+            obj.error = function( ...pData )
+            {
+                attemptSilent( () => o.error( ...pData ) );
+                (obj ?? this).emitEvents && dispatch.call( (obj ?? this), ERROR, ...pData );
+            };
+
+            obj.debug = function( ...pData )
+            {
+                attemptSilent( () => o.debug( ...pData ) );
+                (obj ?? this).emitEvents && dispatch.call( (obj ?? this), DEBUG, ...pData );
+            };
+
+            obj.trace = function( ...pData )
+            {
+                attemptSilent( () => o.trace( ...pData ) );
+                (obj ?? this).emitEvents && dispatch.call( (obj ?? this), TRACE, ...pData );
+            };
+
+
+            return lock( obj );
         }
     }
 
