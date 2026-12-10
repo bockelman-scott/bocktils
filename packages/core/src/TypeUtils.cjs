@@ -4958,6 +4958,12 @@ const { _ud = "undefined", $scope = moduleUtils.$scope } = constants;
             return (isPrimitiveWrapper( o ) ? isFunction( o?.valueOf ) ? o.valueOf() : (_toString( o ) ?? o) : o) ?? o;
         }
 
+        // avoid endlessly cascading all objects in scope or built-in objects, such as console
+        if ( o === console || o === $scope() )
+        {
+            return o;
+        }
+
         const
             {
                 options,
@@ -5031,11 +5037,11 @@ const { _ud = "undefined", $scope = moduleUtils.$scope } = constants;
             return obj;
         }
 
-        if ( options.respectToLiteralMethod && isFunction( pObject?.toLiteral ) )
+        if ( options.respectToLiteralMethod && isFunction( o?.toLiteral ) )
         {
             try
             {
-                let literal = pObject.toLiteral();
+                let literal = o.toLiteral();
 
                 if ( isNonNullObject( literal ) )
                 {
@@ -5044,11 +5050,11 @@ const { _ud = "undefined", $scope = moduleUtils.$scope } = constants;
 
                 literal = {};
 
-                for( let prop in pObject )
+                for( let prop in (o ?? pObject) )
                 {
-                    if ( !isEmptyString( prop ) || transientProperties.includes( prop ) )
+                    if ( !(isEmptyString( prop ) || transientProperties.includes( prop )) )
                     {
-                        literal[prop] = literal[prop] ?? pObject[prop];
+                        literal[prop] = attempt( () => literal[prop] ?? (o ?? pObject)[prop] ?? pObject[prop] );
                     }
                 }
 
@@ -5060,13 +5066,13 @@ const { _ud = "undefined", $scope = moduleUtils.$scope } = constants;
             }
         }
 
-        const entries = ObjectEntry.unwrapValues( pObject );
+        const entries = ObjectEntry.unwrapValues( (o ?? pObject) );
 
         let methods = [];
 
-        if ( !(options?.omitFunctions) && isNonNullObject( pObject ) )
+        if ( !(options?.omitFunctions) && isNonNullObject( (o ?? pObject) ) )
         {
-            methods = objectMethods( pObject );
+            methods = objectMethods( (o ?? pObject) );
         }
 
         const obj = {};
@@ -5134,7 +5140,17 @@ const { _ud = "undefined", $scope = moduleUtils.$scope } = constants;
             {
                 methods = methods.filter( e => isFunction( e ) && ( !skipPrivate || !isPrivateMethod( e, prefixes )) );
 
-                methods.forEach( method => obj[method?.name] = method.bind( obj ) );
+                attempt( () => methods.forEach( method => attempt( () =>
+                                                                   {
+                                                                       if ( isFunction( method ) )
+                                                                       {
+                                                                           const methodName = (_toString( method?.name ) || _mt).trim();
+                                                                           if ( !isEmptyString( methodName ) && "anonymous" !== methodName )
+                                                                           {
+                                                                               obj[methodName] = method.bind( obj );
+                                                                           }
+                                                                       }
+                                                                   } ) ) );
             }
 
             if ( !options.recursive || (options.preserveUserDefinedClasses && isInstanceOfUserDefinedClass( value )) )
@@ -5154,11 +5170,14 @@ const { _ud = "undefined", $scope = moduleUtils.$scope } = constants;
             }
         }
 
-        visited.add( pObject );
+        visited.add( (o ?? pObject) );
+        visited.add( (pObject ?? o) );
 
-        restoreMethods( pObject, obj, options );
+        restoreMethods( (o ?? pObject), obj, options );
+        restoreMethods( (pObject ?? o), obj, options );
 
-        visited.resolve( pObject, obj );
+        visited.resolve( (o ?? pObject), obj );
+        visited.resolve( (pObject ?? o), obj );
 
         visited.resolveForNodePath( obj, ...stack );
 
