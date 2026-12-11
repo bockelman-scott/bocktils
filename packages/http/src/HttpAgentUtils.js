@@ -497,6 +497,16 @@ const { _ud = "undefined", $scope } = constants;
             };
         }
 
+        // A frozen, sealed, or otherwise non-extensible object cannot be repaired;
+        // assigning to it throws a TypeError ("Cannot add property httpAgent, object is not extensible").
+        // This happens when something that is not a configuration at all,
+        // such as an HttpClient facade (which locks itself), is passed here.
+        // There is nothing to fix on such an object, so return it unchanged.
+        if ( !Object.isExtensible( pConfig ) )
+        {
+            return pConfig;
+        }
+
         // Resets the property to an instance of http.Agent
         // We expect the variable, httpAgent, to hold an instance of http.Agent,
         // but if it is null or undefined or has been replaced with an object literal,
